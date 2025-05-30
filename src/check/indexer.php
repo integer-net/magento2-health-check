@@ -1,0 +1,139 @@
+<?php
+
+declare(strict_types=1);
+
+namespace IntegerNet\Healthcheck;
+
+use Exception;
+use Magento\Framework\App\ResourceConnection;
+use Magento\Framework\DB\Adapter\AdapterInterface;
+use Magento\Framework\DB\Ddl\Trigger;
+use Magento\Framework\Indexer\IndexerInterface;
+use Magento\Framework\Mview\View\SubscriptionFactory;
+use Magento\Framework\Mview\View\SubscriptionInterface;
+use Magento\Framework\Mview\ViewInterface;
+use Magento\Indexer\Model\Indexer\Collection;
+use Magento\Indexer\Model\Indexer\CollectionFactory;
+use RuntimeException;
+
+/**
+ * @throws RuntimeException
+ */
+function assertTriggersExistForAllIndexers(Container $container): void
+{
+    /** @var ResourceConnection $resourceConnection */
+    $resourceConnection = $container->get(ResourceConnection::class);
+    $connection = $resourceConnection->getConnection();
+
+    try {
+        $indexers = getIndexers($container);
+    } catch (Exception $e) {
+        throw new RuntimeException('Could not get indexers', previous: $e);
+    }
+
+    foreach ($indexers as $indexer) {
+        assertTriggersExistForIndexer($container, $resourceConnection, $connection, $indexer);
+        $container->results->addResult('indexer', "{$indexer->getId()} triggers");
+    }
+}
+
+/**
+ * @throws RuntimeException
+ */
+function assertTriggersExistForIndexer(
+    Container $container,
+    ResourceConnection $resourceConnection,
+    AdapterInterface $connection,
+    IndexerInterface $indexer,
+): void {
+    if (!$indexer->isScheduled()) {
+        return;
+    }
+
+    $view = $indexer->getView();
+    if (!$view instanceof ViewInterface) {
+        return;
+    }
+
+    assertChangelogTableExists($resourceConnection, $connection, $view);
+
+    foreach ($view->getSubscriptions() as $subscriptionConfig) {
+        $subscription = createSubscriptionInstance($container, $view, $subscriptionConfig);
+
+        foreach (Trigger::getListOfEvents() as $event) {
+            assertTriggerExists($resourceConnection, $connection, $subscription, $view, $event);
+        }
+    }
+}
+
+/**
+ * @throws RuntimeException
+ */
+function assertTriggerExists(
+    ResourceConnection $resourceConnection,
+    AdapterInterface $connection,
+    SubscriptionInterface $subscription,
+    ViewInterface $view,
+    string $event,
+): void {
+    $triggerName = $resourceConnection->getTriggerName(
+        $resourceConnection->getTableName($subscription->getTableName()),
+        Trigger::TIME_AFTER,
+        $event
+    );
+
+    $getTriggerSelect = $connection->quoteInto("SHOW TRIGGERS WHERE `Trigger` = ?", $triggerName);
+    $triggersFound = $connection->fetchAll($getTriggerSelect);
+
+    if (count($triggersFound) !== 1) {
+        throw new RuntimeException("Trigger '{$triggerName}' for view '{$view->getId()}' does not exist");
+    }
+}
+
+/**
+ * @throws RuntimeException
+ */
+function assertChangelogTableExists(
+    ResourceConnection $resourceConnection,
+    AdapterInterface $connection,
+    ViewInterface $view,
+): void {
+    $changelog = $view->getChangelog();
+    $changelogTable = $resourceConnection->getTableName($changelog->getName());
+
+    if (!$connection->isTableExists($changelogTable)) {
+        throw new RuntimeException("Changelog '{$changelogTable}' for view '{$view->getId()}' does not exist");
+    }
+}
+
+/**
+ * @return list<IndexerInterface>
+ *
+ * @throws Exception
+ */
+function getIndexers(Container $container): array
+{
+    $indexerCollectionFactory = $container->get(CollectionFactory::class);
+
+    /** @var Collection $indexerCollection */
+    $indexerCollection = $indexerCollectionFactory->create();
+
+    return $indexerCollection->getItems();
+}
+
+function createSubscriptionInstance(
+    Container $container,
+    ViewInterface $view,
+    array $subscriptionConfig,
+): SubscriptionInterface {
+    return $container->get(SubscriptionFactory::class)->create(
+        [
+            'view'              => $view,
+            'tableName'         => $subscriptionConfig['name'],
+            'columnName'        => $subscriptionConfig['column'],
+            'subscriptionModel' => !empty($subscriptionConfig['subscription_model'])
+                ? $subscriptionConfig['subscription_model']
+                : SubscriptionFactory::INSTANCE_NAME,
+        ]
+    );
+}
