@@ -22,7 +22,7 @@ function assertCacheConfigurationsAreValid(Container $container): void
 
     $cacheConfigs = $container->getEnvConfig(ConfigOptionsListConstants::KEY_CACHE_FRONTEND);
     if (!is_array($cacheConfigs)) {
-        $container->results->addResult('cache', 'no_cache_config');
+        $container->results->addWarning('cache', 'no_configuration');
         return;
     }
 

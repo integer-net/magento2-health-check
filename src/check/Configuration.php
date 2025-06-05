@@ -4,17 +4,55 @@ declare(strict_types=1);
 
 namespace IntegerNet\Healthcheck;
 
+use RuntimeException;
+
 class Configuration
 {
-    public const CHECK_PRODUCTION_MODE  = 'production_mode';
-    public const CHECK_DATABASE         = 'database';
-    public const CHECK_CACHE            = 'cache';
-    public const CHECK_INDEXER          = 'indexer';
-    public const CHECK_CRONJOBS         = 'cronjobs';
+    public const FORMAT_PLAIN = 'plain';
+    public const FORMAT_JSON  = 'json';
 
-    public function __construct(
-        public readonly string $timezone = 'Europe/Berlin',
-    ) {}
+    public const CHECK_PRODUCTION_MODE = 'production_mode';
+    public const CHECK_DATABASE        = 'database';
+    public const CHECK_CACHE           = 'cache';
+    public const CHECK_INDEXER         = 'indexer';
+    public const CHECK_CRONJOBS        = 'cronjobs';
+
+    private string $timezone = 'Europe/Berlin';
+    private string $outputFormat = self::FORMAT_PLAIN;
+
+    public function setTimezone(string $timezone): self
+    {
+        $this->timezone = $timezone;
+
+        return $this;
+    }
+
+    public function getTimezone(): string
+    {
+        return $this->timezone;
+    }
+
+    /**
+     * @param self::FORMAT_* $format
+     */
+    public function setOutputFormat(string $format): self
+    {
+        $this->outputFormat = match ($format) {
+            self::FORMAT_JSON  => self::FORMAT_JSON,
+            self::FORMAT_PLAIN => self::FORMAT_PLAIN,
+            default            => throw new RuntimeException("Unknown output format {$this->outputFormat}"),
+        };
+
+        return $this;
+    }
+
+    /**
+     * @return self::FORMAT_*
+     */
+    public function getOutputFormat(): string
+    {
+        return $this->outputFormat;
+    }
 
     /**
      * @var array<self::CHECK_*, bool>

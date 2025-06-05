@@ -33,7 +33,7 @@ function bootstrap(): Container
         /** @var LoggerInterface $logger */
         $logger = $objectManager->get(LoggerInterface::class);
 
-        $results = new Results($configuration->timezone);
+        $results = new Results($configuration->getTimezone());
         $results->addResult('bootstrap');
 
         return new Container(
@@ -52,6 +52,7 @@ function fatalErrorHandler(): void
 {
     $error = error_get_last();
     if ($error !== null && $error['type'] === E_ERROR) {
+        echo $error['message'] ?? 'Unknown error';
         http_response_code(500);
     }
 }

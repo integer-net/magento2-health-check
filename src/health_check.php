@@ -5,7 +5,11 @@ declare(strict_types=1);
 namespace IntegerNet\Healthcheck;
 
 use RuntimeException;
+use function http_response_code;
+use function json_encode;
+use function printf;
 
+require_once __DIR__ . '/check/Configuration.php';
 require_once __DIR__ . '/check/Results.php';
 require_once __DIR__ . '/check/Container.php';
 require_once __DIR__ . '/check/functions.php';
@@ -18,28 +22,18 @@ require_once __DIR__ . '/check/cronjobs.php';
 register_shutdown_function(fatalErrorHandler(...));
 
 try {
-    $results = new Results('Europe/Berlin');
+    $container = bootstrap();
+} catch (RuntimeException $e) {
+    echo $e->getMessage() . PHP_EOL;
+    if ($e->getPrevious() !== null) {
+        echo $e->getPrevious()->getMessage() . PHP_EOL;
+    }
 
-    [
-        'objectManager'    => $objectManager,
-        'deploymentConfig' => $deploymentConfig,
-        'logger'           => $logger,
-    ] = bootstrap($results);
+    http_response_code(500);
+    exit(1);
+}
 
-    $container = new Container(
-        $objectManager,
-        $deploymentConfig,
-        $logger,
-        $results,
-        [
-            'cronjobs' => [
-                ['group' => 'default', 'maxOffset' => 5],
-                ['group' => 'index', 'maxOffset' => 5],
-                ['group' => 'consumers', 'maxOffset' => 5],
-            ]
-        ]
-    );
-
+try {
     assertProductionMode($container);
 
     # Database
@@ -55,22 +49,41 @@ try {
     # Cron
     assertCronjobsAreRunning($container);
 } catch (RuntimeException $e) {
-    if (isset($logger)) {
-        $logger->critical($e->getMessage());
-        $previousMessage = $e->getPrevious()?->getMessage();
-        if ($previousMessage) {
-            $logger->error($previousMessage);
-        }
+    $container->logger->critical($e->getMessage());
+    if ($e->getPrevious() !== null) {
+        $container->logger->error($e->getPrevious()->getMessage());
     }
 
-    echo $e->getMessage();
-
     http_response_code(500);
+    if ($container->config->getOutputFormat() === Configuration::FORMAT_PLAIN) {
+        header('Content-Type: text/plain');
+        echo $e->getMessage() . " ({$e->getMessage()})";
+    } else if ($container->config->getOutputFormat() === Configuration::FORMAT_JSON) {
+        header('Content-Type: application/json');
+        /** @noinspection PhpUnhandledExceptionInspection */
+        echo json_encode(
+            ['error' => $e->getMessage(), 'previous' => $e->getPrevious()?->getMessage()],
+            JSON_THROW_ON_ERROR
+        );
+    }
     exit(1);
 }
 
 http_response_code(200);
-foreach ($container->results->getResults() as $result) {
-    $message = $result['message'] !== '' ? "[{$result['message']}]" : '';
-    echo $result['name'] . $message . ': ' . $result['time'] . PHP_EOL;
+if ($container->config->getOutputFormat() === Configuration::FORMAT_PLAIN) {
+    header('Content-Type: text/plain');
+    foreach ($container->results->getResults() as $result) {
+        printf(
+            "%s[%s]: %s\n",
+            $result['name'],
+            $result['step'],
+            $result['time'] ?? 'skipped',
+        );
+    }
+
+} else if ($container->config->getOutputFormat() === Configuration::FORMAT_JSON) {
+    header('Content-Type: application/json');
+    /** @noinspection PhpUnhandledExceptionInspection */
+    echo json_encode($container->results->getResults(), JSON_THROW_ON_ERROR);
 }
+

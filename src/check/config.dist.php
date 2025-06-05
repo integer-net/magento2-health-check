@@ -4,7 +4,12 @@ declare(strict_types=1);
 
 use IntegerNet\Healthcheck\Configuration;
 
-return (new Configuration(/* timezone: 'Europe/Berlin' */))
+return (new Configuration)
+    // Default timezone: Europe/Berlin
+    // ->setTimezone('Antarctica/Troll')
+    // Default output format: Configuration::FORMAT_PLAIN
+    // Available output formats: Configuration::FORMAT_JSON & Configuration::FORMAT_PLAIN
+    // ->setOutputFormat(Configuration::FORMAT_JSON)
     ->testProductionMode(/* enabled: true */)
     ->testDatabaseConnections(/* enabled: true, connections: ['default', 'erp'] */)
     ->testCacheAvailability(/* enabled: true, caches: ['configuration', 'full_page'] */)
