@@ -21,6 +21,8 @@ require_once __DIR__ . '/check/cronjobs.php';
 
 register_shutdown_function(fatalErrorHandler(...));
 
+$isCli = PHP_SAPI === 'cli';
+
 try {
     $container = bootstrap();
 } catch (RuntimeException $e) {
@@ -29,7 +31,7 @@ try {
         echo $e->getPrevious()->getMessage() . PHP_EOL;
     }
 
-    http_response_code(500);
+    (!$isCli) && http_response_code(500);
     exit(1);
 }
 
@@ -54,12 +56,12 @@ try {
         $container->logger->error($e->getPrevious()->getMessage());
     }
 
-    http_response_code(500);
+    (!$isCli) && http_response_code(500);
     if ($container->config->getOutputFormat() === Configuration::FORMAT_PLAIN) {
-        header('Content-Type: text/plain');
+        (!$isCli) && header('Content-Type: text/plain');
         echo $e->getMessage() . " ({$e->getMessage()})";
     } else if ($container->config->getOutputFormat() === Configuration::FORMAT_JSON) {
-        header('Content-Type: application/json');
+        (!$isCli) && header('Content-Type: application/json');
         /** @noinspection PhpUnhandledExceptionInspection */
         echo json_encode(
             ['error' => $e->getMessage(), 'previous' => $e->getPrevious()?->getMessage()],
@@ -69,9 +71,9 @@ try {
     exit(1);
 }
 
-http_response_code(200);
+(!$isCli) && http_response_code(200);
 if ($container->config->getOutputFormat() === Configuration::FORMAT_PLAIN) {
-    header('Content-Type: text/plain');
+    (!$isCli) && header('Content-Type: text/plain');
     foreach ($container->results->getResults() as $result) {
         printf(
             "%s[%s]: %s\n",
@@ -82,7 +84,7 @@ if ($container->config->getOutputFormat() === Configuration::FORMAT_PLAIN) {
     }
 
 } else if ($container->config->getOutputFormat() === Configuration::FORMAT_JSON) {
-    header('Content-Type: application/json');
+    (!$isCli) && header('Content-Type: application/json');
     /** @noinspection PhpUnhandledExceptionInspection */
     echo json_encode($container->results->getResults(), JSON_THROW_ON_ERROR);
 }

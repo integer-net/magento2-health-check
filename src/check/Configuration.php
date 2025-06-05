@@ -40,7 +40,7 @@ class Configuration
         $this->outputFormat = match ($format) {
             self::FORMAT_JSON  => self::FORMAT_JSON,
             self::FORMAT_PLAIN => self::FORMAT_PLAIN,
-            default            => throw new RuntimeException("Unknown output format {$this->outputFormat}"),
+            default            => throw new RuntimeException("Unknown output format {$format}"),
         };
 
         return $this;
@@ -51,6 +51,11 @@ class Configuration
      */
     public function getOutputFormat(): string
     {
+        $envOutputFormat = getenv('HEALTHCHECK_OUTPUT_FORMAT');
+        if (is_string($envOutputFormat)) {
+            $this->setOutputFormat(strtolower($envOutputFormat));
+        }
+
         return $this->outputFormat;
     }
 
