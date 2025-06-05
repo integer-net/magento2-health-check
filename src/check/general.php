@@ -4,21 +4,20 @@ declare(strict_types=1);
 
 namespace IntegerNet\Healthcheck;
 
-use Magento\Framework\App\RequestInterface;
 use Magento\Framework\App\State;
 
 function assertProductionMode(Container $container): void
 {
+    if (!$container->config->isCheckEnabled(Configuration::CHECK_PRODUCTION_MODE)) {
+        $container->results->markAsSkipped(Configuration::CHECK_PRODUCTION_MODE);
+        return;
+    }
+
     /** @var $appState State */
     $appState = $container->objectManager->get(State::class);
     $mode = $appState->getMode();
 
-    $allowDeveloperMode = filter_var(
-        $container->get(RequestInterface::class)->getParam('allowDeveloperMode', false),
-        FILTER_VALIDATE_BOOLEAN
-    );
-
-    if ($mode !== State::MODE_PRODUCTION && !($allowDeveloperMode && $mode === State::MODE_DEVELOPER)) {
+    if ($mode !== State::MODE_PRODUCTION) {
         throw new \RuntimeException("System is not in production mode. Current Mode: {$mode}");
     }
     $container->results->addResult('mode', $mode);

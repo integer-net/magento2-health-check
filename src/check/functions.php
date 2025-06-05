@@ -7,23 +7,22 @@ namespace IntegerNet\Healthcheck;
 use Exception;
 use Magento\Framework\App\Bootstrap;
 use Magento\Framework\App\DeploymentConfig;
-use Magento\Framework\ObjectManagerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
+use function file_exists;
 
 /**
- * @return array{
- *     objectManager: ObjectManagerInterface,
- *     deploymentConfig: DeploymentConfig,
- *     logger: LoggerInterface,
- * }
- *
  * @throws RuntimeException
  */
-function bootstrap(Results $results): array
+function bootstrap(): Container
 {
     try {
         require __DIR__ . '/../../app/bootstrap.php';
+
+        /** @var Configuration $configuration */
+        $configuration = require file_exists(__DIR__ . '/config.php')
+            ? __DIR__ . '/config.php'
+            : __DIR__ . '/config.dist.php';
 
         $objectManagerFactory = Bootstrap::createObjectManagerFactory(BP, []);
         $objectManager = $objectManagerFactory->create([]);
@@ -34,13 +33,16 @@ function bootstrap(Results $results): array
         /** @var LoggerInterface $logger */
         $logger = $objectManager->get(LoggerInterface::class);
 
+        $results = new Results($configuration->timezone);
         $results->addResult('bootstrap');
 
-        return [
-            'objectManager' => $objectManager,
-            'deploymentConfig' => $deploymentConfig,
-            'logger' => $logger,
-        ];
+        return new Container(
+            $configuration,
+            $objectManager,
+            $deploymentConfig,
+            $logger,
+            $results,
+        );
     } catch (Exception $e) {
         throw new RuntimeException('Bootstrap failed', previous: $e);
     }

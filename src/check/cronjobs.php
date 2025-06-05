@@ -24,9 +24,12 @@ function assertCronjobsAreRunning(Container $container): void
     $resourceConnection = $container->get(ResourceConnection::class);
     $connection = $resourceConnection->getConnection();
 
-    foreach ($container->configuration['cronjobs'] as ['group' => $group, 'maxOffset' => $maxOffset]) {
+    $checkConfig = $container->config->getCheckConfiguration(Configuration::CHECK_CRONJOBS);
+    $groupsToCheck = $checkConfig['groups'] ?? [];
+
+    foreach ($groupsToCheck as ['group' => $group, 'maxOffset' => $maxOffset]) {
         assertCronjobsForGroupAreRunning($resourceConnection, $connection, $group, $maxOffset);
-        $container->results->addResult('cronjobs', $group);
+        $container->results->addResult('cronjobs', "group::{$group}");
     }
 }
 

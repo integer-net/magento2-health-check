@@ -14,16 +14,29 @@ use RuntimeException;
  */
 function assertDatabasesAreAvailable(Container $container): void
 {
-    $databaseConfigurations = $container->getConfig(ConfigOptionsListConstants::CONFIG_PATH_DB_CONNECTIONS);
+    if (!$container->config->isCheckEnabled(Configuration::CHECK_DATABASE)) {
+        $container->results->markAsSkipped(Configuration::CHECK_DATABASE);
+        return;
+    }
+
+    /** @var array{connections: list<string>|null} $checkConfig */
+    $checkConfig = $container->config->getCheckConfiguration(Configuration::CHECK_DATABASE);
+    $connectionsToCheck = $checkConfig['connections'];
+    $databaseConfigurations = $container->getEnvConfig(ConfigOptionsListConstants::CONFIG_PATH_DB_CONNECTIONS);
 
     foreach ($databaseConfigurations as $connectionName => $connectionData) {
+        if ($connectionsToCheck !== null && !in_array($connectionName, $connectionsToCheck, true)) {
+            $container->results->markAsSkipped(Configuration::CHECK_DATABASE, "connection::{$connectionName}");
+            continue;
+        }
+
         try {
             $container->create(
                 Mysql::class,
                 ['config' => $connectionData]
             )->getConnection();
 
-            $container->results->addResult('database', $connectionName);
+            $container->results->addResult(Configuration::CHECK_DATABASE, "connection::{$connectionName}");
         } catch (Exception $e) {
             throw new RuntimeException("Could not connect to database '{$connectionName}'", previous: $e);
         }

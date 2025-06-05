@@ -21,6 +21,11 @@ use RuntimeException;
  */
 function assertTriggersExistForAllIndexers(Container $container): void
 {
+    if (!$container->config->isCheckEnabled(Configuration::CHECK_INDEXER)) {
+        $container->results->markAsSkipped(Configuration::CHECK_INDEXER);
+        return;
+    }
+
     /** @var ResourceConnection $resourceConnection */
     $resourceConnection = $container->get(ResourceConnection::class);
     $connection = $resourceConnection->getConnection();
@@ -31,9 +36,18 @@ function assertTriggersExistForAllIndexers(Container $container): void
         throw new RuntimeException('Could not get indexers', previous: $e);
     }
 
+    /** @var array{triggers: list<string>|null} $checkConfig */
+    $checkConfig = $container->config->getCheckConfiguration(Configuration::CHECK_INDEXER);
+    $indexersToCheck = $checkConfig['triggers'] ?? null;
+
     foreach ($indexers as $indexer) {
+        if ($indexersToCheck !== null && !in_array($indexer->getId(), $indexersToCheck, true)) {
+            $container->results->markAsSkipped(Configuration::CHECK_INDEXER, "triggers::{$indexer->getId()}");
+            continue;
+        }
+
         assertTriggersExistForIndexer($container, $resourceConnection, $connection, $indexer);
-        $container->results->addResult('indexer', "{$indexer->getId()} triggers");
+        $container->results->addResult(Configuration::CHECK_INDEXER, "triggers::{$indexer->getId()}");
     }
 }
 

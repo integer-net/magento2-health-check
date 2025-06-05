@@ -13,11 +13,11 @@ use RuntimeException;
 class Container
 {
     public function __construct(
+        public readonly Configuration $config,
         public readonly ObjectManagerInterface $objectManager,
         public readonly DeploymentConfig $deploymentConfig,
         public readonly LoggerInterface $logger,
-        public readonly Results $results,
-        public array $configuration,
+        public readonly ?Results $results = null,
     ) {}
 
     /**
@@ -44,7 +44,7 @@ class Container
         return $this->objectManager->create($type, $arguments);
     }
 
-    public function getConfig(string $section): mixed
+    public function getEnvConfig(string $section): mixed
     {
         try {
             return $this->deploymentConfig->get($section);

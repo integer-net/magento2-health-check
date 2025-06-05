@@ -10,11 +10,11 @@ use DateTimeZone;
 class Results
 {
     /**
-     * @var list<array{name: string, message: string, time: string}>
+     * @var list<array{name: string, step: string, time: string|null}>
      */
     private array $results = [];
 
-    private DateTimeZone $timezone;
+    private readonly DateTimeZone $timezone;
 
     public function __construct(
         string $timezone,
@@ -22,18 +22,27 @@ class Results
         $this->timezone = new DateTimeZone($timezone);
     }
 
-    public function addResult(string $name, string $message = ''): void
+    public function addResult(string $name, string $step = ''): void
     {
         /** @noinspection PhpUnhandledExceptionInspection */
         $this->results[] = [
             'name' => $name,
-            'message' => $message,
+            'step' => $step,
             'time' => (new DateTimeImmutable(timezone: $this->timezone))->format(DATE_ATOM),
         ];
     }
 
+    public function markAsSkipped(string $name, string $step = ''): void
+    {
+        $this->results[] = [
+            'name' => $name,
+            'step' => $step,
+            'time' => null,
+        ];
+    }
+
     /**
-     * @return list<array{name: string, message: string, time: string}>
+     * @return list<array{name: string, step: string, time: string|null}>
      */
     public function getResults(): array
     {

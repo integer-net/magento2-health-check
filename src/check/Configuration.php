@@ -1,0 +1,106 @@
+<?php
+
+declare(strict_types=1);
+
+namespace IntegerNet\Healthcheck;
+
+class Configuration
+{
+    public const CHECK_PRODUCTION_MODE  = 'production_mode';
+    public const CHECK_DATABASE         = 'database';
+    public const CHECK_CACHE            = 'cache';
+    public const CHECK_INDEXER          = 'indexer';
+    public const CHECK_CRONJOBS         = 'cronjobs';
+
+    public function __construct(
+        public readonly string $timezone = 'Europe/Berlin',
+    ) {}
+
+    /**
+     * @var array<self::CHECK_*, bool>
+     */
+    private array $enabledChecks = [];
+
+    /**
+     * @var array<self::CHECK_*, mixed>
+     */
+    private array $checkConfigurations = [];
+
+    public function testProductionMode(bool $enabled = true): self
+    {
+        $this->enabledChecks[self::CHECK_PRODUCTION_MODE] = $enabled;
+
+        return $this;
+    }
+
+    /**
+     * @param list<string> $connections if null, all defined connections are checked
+     */
+    public function testDatabaseConnections(bool $enabled = true, ?array $connections = null): self
+    {
+        $this->enabledChecks[self::CHECK_DATABASE] = $enabled;
+
+        $this->checkConfigurations[self::CHECK_DATABASE] = [
+            'connections' => $connections,
+        ];
+
+        return $this;
+    }
+
+    /**
+     * @param list<string> $caches if null, all defined caches are checked
+     */
+    public function testCacheAvailability(bool $enabled = true, ?array $caches = null): self
+    {
+        $this->enabledChecks[self::CHECK_CACHE] = $enabled;
+
+        $this->checkConfigurations[self::CHECK_CACHE] = [
+            'caches' => $caches,
+        ];
+
+        return $this;
+    }
+
+    /**
+     * @param list<string> $indexers if null, all triggers for all indexers in 'schedule' mode are checked
+     */
+    public function testIndexerTriggersExist(bool $enabled = true, ?array $indexers = null): self
+    {
+        $this->enabledChecks[self::CHECK_INDEXER] = $enabled;
+
+        $this->checkConfigurations[self::CHECK_INDEXER] = [
+            'triggers' => $indexers,
+        ];
+
+        return $this;
+    }
+
+    /**
+     * @param list<array{group: string, maxOffset: int}> $groups must be defined, otherwise no group is checked
+     */
+    public function testCronjobsAreRunning(bool $enabled = true, array $groups = []): self
+    {
+        $this->enabledChecks[self::CHECK_CRONJOBS] = $enabled;
+
+        $this->checkConfigurations[self::CHECK_CRONJOBS] = [
+            'groups' => $groups,
+        ];
+
+        return $this;
+    }
+
+    /**
+     * @param string|self::CHECK_* $check
+     *
+     * @return bool
+     */
+    public function isCheckEnabled(string $check): bool
+    {
+        return $this->enabledChecks[$check] ?? false;
+    }
+
+    public function getCheckConfiguration(string $check, mixed $default = null): mixed
+    {
+        return $this->checkConfigurations[$check] ?? $default;
+    }
+}
