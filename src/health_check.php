@@ -18,6 +18,8 @@ require_once __DIR__ . '/check/database.php';
 require_once __DIR__ . '/check/cache.php';
 require_once __DIR__ . '/check/indexer.php';
 require_once __DIR__ . '/check/cronjobs.php';
+require_once __DIR__ . '/check/search_engine.php';
+require_once __DIR__ . '/check/queue.php';
 
 register_shutdown_function(fatalErrorHandler(...));
 
@@ -50,6 +52,12 @@ try {
 
     # Cron
     assertCronjobsAreRunning($container);
+
+    # Search Engine
+    assertSearchEngineIsAvailable($container);
+
+    # Queue
+    assertQueueBackendIsAvailable($container);
 } catch (RuntimeException $e) {
     $container->logger->critical($e->getMessage());
     if ($e->getPrevious() !== null) {
@@ -79,7 +87,9 @@ if ($container->config->getOutputFormat() === Configuration::FORMAT_PLAIN) {
             "%s[%s]: %s\n",
             $result['name'],
             $result['step'],
-            $result['time'] ?? 'skipped',
+            $result['status'] === Results::STATUS_SUCCESS
+                ? $result['time']
+                : $result['status'],
         );
     }
 

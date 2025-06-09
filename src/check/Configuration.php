@@ -16,6 +16,8 @@ class Configuration
     public const CHECK_CACHE           = 'cache';
     public const CHECK_INDEXER         = 'indexer';
     public const CHECK_CRONJOBS        = 'cronjobs';
+    public const CHECK_SEARCH_ENGINE   = 'search_engine';
+    public const CHECK_QUEUE_BACKEND   = 'queue_backend';
 
     private string $timezone = 'Europe/Berlin';
     private string $outputFormat = self::FORMAT_PLAIN;
@@ -128,6 +130,20 @@ class Configuration
         $this->checkConfigurations[self::CHECK_CRONJOBS] = [
             'groups' => $groups,
         ];
+
+        return $this;
+    }
+
+    public function testSearchEngineIsAvailable(bool $enabled = true): self
+    {
+        $this->enabledChecks[self::CHECK_SEARCH_ENGINE] = $enabled;
+
+        return $this;
+    }
+
+    public function testQueueBackendIsAvailable(bool $enabled = true): self
+    {
+        $this->enabledChecks[self::CHECK_QUEUE_BACKEND] = $enabled;
 
         return $this;
     }

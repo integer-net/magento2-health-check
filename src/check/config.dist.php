@@ -19,4 +19,6 @@ return (new Configuration)
         ['group' => 'default', 'maxOffset' => 5],
         ['group' => 'consumers', 'maxOffset' => 5],
     ])
+    ->testSearchEngineIsAvailable(/* enabled: true */)
+    ->testQueueBackendIsAvailable(/* enabled: true */)
 ;
