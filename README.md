@@ -38,12 +38,14 @@ return (new Configuration)
     ->testCacheAvailability(/* enabled: true, caches: ['configuration', 'full_page'] */)
     ->testIndexerTriggersExist(/* enabled: true, indexers: ['catalogsearch_fulltext', 'catalogrule_rule'] */)
     ->testCronjobsAreRunning(/* enabled: true, */ groups: [
-        ['group' => 'index', 'maxOffset' => 5],
+        ['group' => 'index', 'maxOffset' => 5], // 'maxOffset' in minutes since last run
         ['group' => 'default', 'maxOffset' => 5],
         ['group' => 'consumers', 'maxOffset' => 5],
     ])
 ;
 ```
+
+See `config.dist.php` for a list of all possible configurations and their parameters
 
 ### Output format
 
@@ -55,3 +57,13 @@ Example usage:
 ```shell
 HEALTHCHECK_OUTPUT_FORMAT=plain php pub/health_check.php
 ```
+
+## Supported checks
+
+- Production mode is set
+- Database availability
+- Cache backend availability (if backend is not 'file')
+- Indexer triggers exist in database
+- Cronjobs are running (per group)
+- Search backend/engine availability
+- Queue backend availability (if amqp is used)
