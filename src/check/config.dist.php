@@ -11,6 +11,7 @@ return (new Configuration)
     // Available output formats: Configuration::FORMAT_JSON & Configuration::FORMAT_PLAIN
     // ->setOutputFormat(Configuration::FORMAT_JSON)
     ->testProductionMode(/* enabled: true */)
+    ->testAppConfigStatus(/* enabled: true */)
     ->testDatabaseConnections(/* enabled: true, connections: ['default', 'erp'] */)
     ->testCacheAvailability(/* enabled: true, caches: ['configuration', 'full_page'] */)
     ->testIndexerTriggersExist(/* enabled: true, indexers: ['catalogsearch_fulltext', 'catalogrule_rule'] */)

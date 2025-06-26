@@ -11,13 +11,19 @@ class Configuration
     public const FORMAT_PLAIN = 'plain';
     public const FORMAT_JSON  = 'json';
 
-    public const CHECK_PRODUCTION_MODE = 'production_mode';
-    public const CHECK_DATABASE        = 'database';
-    public const CHECK_CACHE           = 'cache';
-    public const CHECK_INDEXER         = 'indexer';
-    public const CHECK_CRONJOBS        = 'cronjobs';
-    public const CHECK_SEARCH_ENGINE   = 'search_engine';
-    public const CHECK_QUEUE_BACKEND   = 'queue_backend';
+    // Mandatory checks, can't be disabled
+    public const CHECK_BOOTSTRAP         = 'bootstrap';
+    public const CHECK_DEPLOYMENT_CONFIG = 'deployment_config';
+
+    // Optional checks, can be disabled
+    public const CHECK_PRODUCTION_MODE   = 'production_mode';
+    public const CHECK_APP_CONFIG_STATUS = 'app_config_status';
+    public const CHECK_DATABASE          = 'database';
+    public const CHECK_CACHE             = 'cache';
+    public const CHECK_INDEXER           = 'indexer';
+    public const CHECK_CRONJOBS          = 'cronjobs';
+    public const CHECK_SEARCH_ENGINE     = 'search_engine';
+    public const CHECK_QUEUE_BACKEND     = 'queue_backend';
 
     private string $timezone = 'Europe/Berlin';
     private string $outputFormat = self::FORMAT_PLAIN;
@@ -74,6 +80,13 @@ class Configuration
     public function testProductionMode(bool $enabled = true): self
     {
         $this->enabledChecks[self::CHECK_PRODUCTION_MODE] = $enabled;
+
+        return $this;
+    }
+
+    public function testAppConfigStatus(bool $enabled = true): self
+    {
+        $this->enabledChecks[self::CHECK_APP_CONFIG_STATUS] = $enabled;
 
         return $this;
     }

@@ -38,7 +38,10 @@ try {
 }
 
 try {
+    # Mandatory checks, can't be disabled
+    assertDeploymentConfigIsAvailable($container);
     assertProductionMode($container);
+    assertAppConfigIsUpToDate($container);
 
     # Database
     assertDatabasesAreAvailable($container);

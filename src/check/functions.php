@@ -34,7 +34,7 @@ function bootstrap(): Container
         $logger = $objectManager->get(LoggerInterface::class);
 
         $results = new Results($configuration->getTimezone());
-        $results->addResult('bootstrap');
+        $results->addResult(Configuration::CHECK_BOOTSTRAP);
 
         return new Container(
             $configuration,
