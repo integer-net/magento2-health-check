@@ -1,18 +1,27 @@
 {
     "name": "integer-net/magento2-health-check",
     "description": "Magento 2 Health Check",
-    "type": "magento2-component",
     "license": "proprietary",
+    "type": "magento2-component",
     "require": {
-        "magento/magento-composer-installer": "*",
-        "php": "~8.1.0||~8.2.0||~8.3.0||~8.4.0"
+        "php": "~8.1.0 || ~8.2.0 || ~8.3.0 || ~8.4.0",
+        "magento/magento-composer-installer": "*"
+    },
+    "require-dev": {
+        "ergebnis/composer-normalize": "*"
+    },
+    "config": {
+        "allow-plugins": {
+            "ergebnis/composer-normalize": true,
+            "magento/magento-composer-installer": false
+        }
     },
     "extra": {
         "map": [
             [
                 "src/check",
                 "pub/check"
-            ]
+            ],
             [
                 "src/health_check.php",
                 "pub/health_check.php"
