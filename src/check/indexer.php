@@ -81,6 +81,23 @@ function assertTriggersExistForIndexer(
 }
 
 /**
+ * @return list<string>
+ */
+function getAllTriggersInDatabase(AdapterInterface $connection): array
+{
+    global $allTriggersInDatabase;
+
+    if ($allTriggersInDatabase === null) {
+        $allTriggersInDatabase = $connection->fetchCol(
+            'SELECT trigger_name FROM information_schema.triggers WHERE trigger_schema = DATABASE()'
+        );
+    }
+
+    return $allTriggersInDatabase;
+}
+
+
+/**
  * @throws RuntimeException
  */
 function assertTriggerExists(
@@ -96,10 +113,13 @@ function assertTriggerExists(
         $event
     );
 
-    $getTriggerSelect = $connection->quoteInto("SHOW TRIGGERS WHERE `Trigger` = ?", $triggerName);
-    $triggersFound = $connection->fetchAll($getTriggerSelect);
+    $triggerName = strtolower($triggerName);
+    $allTriggers = getAllTriggersInDatabase($connection);
+    if (!is_array($allTriggers)) {
+        throw new RuntimeException('Could not read triggers from database');
+    }
 
-    if (count($triggersFound) !== 1) {
+    if (!in_array($triggerName, $allTriggers, true)) {
         throw new RuntimeException("Trigger '{$triggerName}' for view '{$view->getId()}' does not exist");
     }
 }
