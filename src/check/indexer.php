@@ -21,6 +21,7 @@ use RuntimeException;
  */
 function assertTriggersExistForAllIndexers(Container $container): void
 {
+    $container->results->startCheck(Configuration::CHECK_INDEXER);
     if (!$container->config->isCheckEnabled(Configuration::CHECK_INDEXER)) {
         $container->results->markAsSkipped(Configuration::CHECK_INDEXER);
         return;
@@ -41,6 +42,7 @@ function assertTriggersExistForAllIndexers(Container $container): void
     $indexersToCheck = $checkConfig['triggers'] ?? null;
 
     foreach ($indexers as $indexer) {
+        $container->results->startCheck(Configuration::CHECK_INDEXER, "triggers::{$indexer->getId()}");
         if ($indexersToCheck !== null && !in_array($indexer->getId(), $indexersToCheck, true)) {
             $container->results->markAsSkipped(Configuration::CHECK_INDEXER, "triggers::{$indexer->getId()}");
             continue;

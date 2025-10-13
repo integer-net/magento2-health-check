@@ -14,6 +14,8 @@ use RuntimeException;
  */
 function assertDatabasesAreAvailable(Container $container): void
 {
+    $container->results->startCheck(Configuration::CHECK_DATABASE);
+
     if (!$container->config->isCheckEnabled(Configuration::CHECK_DATABASE)) {
         $container->results->markAsSkipped(Configuration::CHECK_DATABASE);
         return;
@@ -25,6 +27,7 @@ function assertDatabasesAreAvailable(Container $container): void
     $databaseConfigurations = $container->getEnvConfig(ConfigOptionsListConstants::CONFIG_PATH_DB_CONNECTIONS);
 
     foreach ($databaseConfigurations as $connectionName => $connectionData) {
+        $container->results->startCheck(Configuration::CHECK_DATABASE, "connection::{$connectionName}");
         if ($connectionsToCheck !== null && !in_array($connectionName, $connectionsToCheck, true)) {
             $container->results->markAsSkipped(Configuration::CHECK_DATABASE, "connection::{$connectionName}");
             continue;

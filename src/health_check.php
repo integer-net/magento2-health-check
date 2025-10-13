@@ -87,12 +87,13 @@ if ($container->config->getOutputFormat() === Configuration::FORMAT_PLAIN) {
     (!$isCli) && header('Content-Type: text/plain');
     foreach ($container->results->getResults() as $result) {
         printf(
-            "%s[%s]: %s\n",
+            "%s[%s]: %s (duration: %.02fms)\n",
             $result['name'],
             $result['step'],
             $result['status'] === Results::STATUS_SUCCESS
                 ? $result['time']
                 : $result['status'],
+            $result['duration'],
         );
     }
 
