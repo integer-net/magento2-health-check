@@ -20,6 +20,7 @@ const SUPPORTED_SEARCH_ENGINES = [
 
 function assertSearchEngineIsAvailable(Container $container): void
 {
+    $container->results->startCheck(Configuration::CHECK_SEARCH_ENGINE);
     if (!$container->config->isCheckEnabled(Configuration::CHECK_SEARCH_ENGINE)) {
         $container->results->markAsSkipped(Configuration::CHECK_SEARCH_ENGINE);
         return;
@@ -31,6 +32,7 @@ function assertSearchEngineIsAvailable(Container $container): void
     }
 
     try {
+        $container->results->startCheck(Configuration::CHECK_SEARCH_ENGINE, "engine::{$searchEngine}");
         $pingResult = $searchEngine === 'elasticsuite'
             ? $container->get(IndexOperationInterface::class)->isAvailable()
             : $container->get(Elasticsearch::class)->ping();

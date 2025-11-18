@@ -14,6 +14,7 @@ use RuntimeException;
  */
 function assertQueueBackendIsAvailable(Container $container): void
 {
+    $container->results->startCheck(Configuration::CHECK_QUEUE_BACKEND);
     if (!$container->config->isCheckEnabled(Configuration::CHECK_QUEUE_BACKEND)) {
         $container->results->markAsSkipped(Configuration::CHECK_QUEUE_BACKEND);
         return;
@@ -23,6 +24,8 @@ function assertQueueBackendIsAvailable(Container $container): void
         $container->results->markAsSkipped(Configuration::CHECK_QUEUE_BACKEND);
         return;
     }
+
+    $container->results->startCheck(Configuration::CHECK_QUEUE_BACKEND, 'amqp');
 
     try {
         $container->get(Config::class)->getChannel();

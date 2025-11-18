@@ -10,6 +10,8 @@ use RuntimeException;
 
 function assertDeploymentConfigIsAvailable(Container $container): void
 {
+    $container->results->startCheck(Configuration::CHECK_DEPLOYMENT_CONFIG);
+
     try {
         $isAvailable = $container->deploymentConfig->isAvailable();
     } catch (\Exception) {
@@ -24,6 +26,8 @@ function assertDeploymentConfigIsAvailable(Container $container): void
 
 function assertProductionMode(Container $container): void
 {
+    $container->results->startCheck(Configuration::CHECK_PRODUCTION_MODE);
+
     if (!$container->config->isCheckEnabled(Configuration::CHECK_PRODUCTION_MODE)) {
         $container->results->markAsSkipped(Configuration::CHECK_PRODUCTION_MODE);
         return;
@@ -41,6 +45,8 @@ function assertProductionMode(Container $container): void
 
 function assertAppConfigIsUpToDate(Container $container): void
 {
+    $container->results->startCheck(Configuration::CHECK_APP_CONFIG_STATUS);
+
     if (!$container->config->isCheckEnabled(Configuration::CHECK_APP_CONFIG_STATUS)) {
         $container->results->markAsSkipped(Configuration::CHECK_APP_CONFIG_STATUS);
         return;

@@ -15,6 +15,9 @@ use Zend_Cache_Backend_Interface;
  */
 function assertCacheConfigurationsAreValid(Container $container): void
 {
+    $container->results->startCheck(Configuration::CHECK_CACHE, 'configuration');
+    $container->results->startCheck(Configuration::CHECK_CACHE, 'no_configuration');
+
     if (!$container->config->isCheckEnabled(Configuration::CHECK_CACHE)) {
         $container->results->markAsSkipped(Configuration::CHECK_CACHE, 'configuration');
         return;
@@ -22,7 +25,7 @@ function assertCacheConfigurationsAreValid(Container $container): void
 
     $cacheConfigs = $container->getEnvConfig(ConfigOptionsListConstants::KEY_CACHE_FRONTEND);
     if (!is_array($cacheConfigs)) {
-        $container->results->addWarning('cache', 'no_configuration');
+        $container->results->addWarning(Configuration::CHECK_CACHE, 'no_configuration');
         return;
     }
 
@@ -31,6 +34,8 @@ function assertCacheConfigurationsAreValid(Container $container): void
     $cachesToCheck = $checkConfig['caches'];
 
     foreach ($cacheConfigs as $cacheName => $cacheConfig) {
+        $container->results->startCheck(Configuration::CHECK_CACHE, "configuration::{$cacheName}");
+
         if ($cachesToCheck !== null && !in_array($cacheName, $cachesToCheck, true)) {
             $container->results->markAsSkipped(Configuration::CHECK_CACHE, "configuration::{$cacheName}");
             continue;
@@ -55,6 +60,7 @@ function assertCacheConfigurationsAreValid(Container $container): void
  */
 function assertCacheBackendsAreAvailable(Container $container): void
 {
+    $container->results->startCheck(Configuration::CHECK_CACHE, 'backend');
     if (!$container->config->isCheckEnabled(Configuration::CHECK_CACHE)) {
         $container->results->markAsSkipped(Configuration::CHECK_CACHE, 'backend');
         return;
@@ -71,6 +77,7 @@ function assertCacheBackendsAreAvailable(Container $container): void
     $cachesToCheck = $checkConfig['caches'];
 
     foreach ($cacheConfigs as $cacheName => $cacheConfig) {
+        $container->results->startCheck(Configuration::CHECK_CACHE, "backend::{$cacheName}");
         if ($cachesToCheck !== null && !in_array($cacheName, $cachesToCheck, true)) {
             $container->results->markAsSkipped(Configuration::CHECK_CACHE, "backend::{$cacheName}");
             continue;

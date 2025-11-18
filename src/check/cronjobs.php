@@ -20,6 +20,7 @@ use RuntimeException;
  */
 function assertCronjobsAreRunning(Container $container): void
 {
+    $container->results->startCheck(Configuration::CHECK_CRONJOBS);
     if (!$container->config->isCheckEnabled(Configuration::CHECK_CRONJOBS)) {
         $container->results->markAsSkipped(Configuration::CHECK_CRONJOBS);
         return;
@@ -33,6 +34,7 @@ function assertCronjobsAreRunning(Container $container): void
     $groupsToCheck = $checkConfig['groups'] ?? [];
 
     foreach ($groupsToCheck as ['group' => $group, 'maxOffset' => $maxOffset]) {
+        $container->results->startCheck(Configuration::CHECK_CRONJOBS, "group::{$group}");
         assertCronjobsForGroupAreRunning($resourceConnection, $connection, $group, $maxOffset);
         $container->results->addResult(Configuration::CHECK_CRONJOBS, "group::{$group}");
     }
